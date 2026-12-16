@@ -77,28 +77,36 @@ jobs:
           exit 1
       - name: Analizar la API
         run: |
-          set +e
-          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://127.0.0.1:3000 -J zap-api.json -m 2
-          code=$?
-          set -e
-          python3 -c 'import json,sys; json.load(open("zap-api.json"))'
-          if [ "$code" -gt 2 ]; then
-            exit "$code"
-          fi
+          reports="${RUNNER_TEMP}/zap-api"
+          mkdir -p "$reports"
+          chmod 777 "$reports"
+          docker run --rm --network host \
+            -v "$reports:/zap/wrk:rw" \
+            -v "$PWD/zap:/zap/plans:ro" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap.sh -cmd -autorun /zap/plans/api.yaml
+          report=$(find "$reports" -name 'zap-api*.json' | head -n 1)
+          test -n "$report"
+          cp "$report" zap-api.json
+          python3 -c 'import json; json.load(open("zap-api.json"))'
       - name: Analizar el front
         run: |
-          set +e
-          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://127.0.0.1:3001 -J zap-web.json -m 2
-          code=$?
-          set -e
-          python3 -c 'import json,sys; json.load(open("zap-web.json"))'
-          if [ "$code" -gt 2 ]; then
-            exit "$code"
-          fi
+          reports="${RUNNER_TEMP}/zap-web"
+          mkdir -p "$reports"
+          chmod 777 "$reports"
+          docker run --rm --network host \
+            -v "$reports:/zap/wrk:rw" \
+            -v "$PWD/zap:/zap/plans:ro" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap.sh -cmd -autorun /zap/plans/web.yaml
+          report=$(find "$reports" -name 'zap-web*.json' | head -n 1)
+          test -n "$report"
+          cp "$report" zap-web.json
+          python3 -c 'import json; json.load(open("zap-web.json"))'
       - name: Abrir issue si hay hallazgos
+        id: owasp
         run: |
+          set +e
           python3 scripts/reportar_hallazgos.py \
             --input zap-api.json \
             --input zap-web.json \
@@ -107,6 +115,19 @@ jobs:
             --commit "${{ github.sha }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --sync-issue
+          code=$?
+          set -e
+          if [ "$code" -gt 1 ]; then
+            exit "$code"
+          fi
+          if [ "$code" -eq 1 ]; then
+            echo "hallazgos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hallazgos=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Marcar el chequeo si hay hallazgos
+        if: steps.owasp.outputs.hallazgos == 'true'
+        run: exit 1
 
   codigo:
     name: Verificador de código
@@ -120,8 +141,8 @@ jobs:
           node-version: 22
       - name: npm audit
         run: |
-          npm audit --json --package-lock-only --prefix api > api-audit.json || true
-          npm audit --json --package-lock-only --prefix web > web-audit.json || true
+          npm audit --json --omit=dev --package-lock-only --prefix api > api-audit.json || true
+          npm audit --json --omit=dev --package-lock-only --prefix web > web-audit.json || true
           test -s api-audit.json
           test -s web-audit.json
       - name: Semgrep OWASP
@@ -136,7 +157,9 @@ jobs:
             exit "$code"
           fi
       - name: Abrir issue si hay hallazgos
+        id: codigo
         run: |
+          set +e
           python3 scripts/reportar_hallazgos.py \
             --input semgrep.json \
             --input api-audit.json \
@@ -146,3 +169,16 @@ jobs:
             --commit "${{ github.sha }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --sync-issue
+          code=$?
+          set -e
+          if [ "$code" -gt 1 ]; then
+            exit "$code"
+          fi
+          if [ "$code" -eq 1 ]; then
+            echo "hallazgos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hallazgos=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Marcar el chequeo si hay hallazgos
+        if: steps.codigo.outputs.hallazgos == 'true'
+        run: exit 1

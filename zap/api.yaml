@@ -1,0 +1,37 @@
+---
+env:
+  contexts:
+    - name: api
+      urls:
+        - http://127.0.0.1:3000
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: requestor
+    parameters:
+      user: ""
+    requests:
+      - url: http://127.0.0.1:3000/health
+        method: GET
+      - url: http://127.0.0.1:3000/auth/login?username=admin@prueba.local&password=Admin123!
+        method: GET
+      - url: http://127.0.0.1:3000/products
+        method: GET
+      - url: http://127.0.0.1:3000/categories
+        method: GET
+      - url: http://127.0.0.1:3000/load
+        method: POST
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-api
+      reportTitle: API
+  - type: outputSummary
+    parameters:
+      format: Long

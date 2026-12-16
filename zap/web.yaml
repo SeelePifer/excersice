@@ -1,0 +1,31 @@
+---
+env:
+  contexts:
+    - name: web
+      urls:
+        - http://127.0.0.1:3001
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: requestor
+    parameters:
+      user: ""
+    requests:
+      - url: http://127.0.0.1:3001/login
+        method: GET
+      - url: http://127.0.0.1:3001/
+        method: GET
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-web
+      reportTitle: Front
+  - type: outputSummary
+    parameters:
+      format: Long

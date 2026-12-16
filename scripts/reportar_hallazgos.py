@@ -52,7 +52,7 @@ def from_zap(data: dict[str, Any]) -> list[dict[str, str]]:
             findings.append(
                 {
                     "risk": risk_name,
-                    "title": strip_html(str(alert.get("name") or "Alerta")),
+                    "title": strip_html(str(alert.get("name") or alert.get("alert") or "Alerta")),
                     "where": ", ".join(places) or "(sin ruta)",
                     "detail": strip_html(str(alert.get("desc") or ""))[:400],
                 }
