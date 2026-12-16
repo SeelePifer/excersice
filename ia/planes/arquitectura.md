@@ -28,3 +28,4 @@ Definición de listo: con la base levantada, `POST /load` dos veces deja 119 pro
 - `scripts/verify_api.py` contra `http://127.0.0.1:3000`: el mismo recorrido.
 - La segunda carga real devolvió `created: 0`, `products: 119`, `rowsRead: 120`.
 - `npx @usebruno/cli@2.15.1 run --env Local` en `bruno/`: 21 peticiones y 21 pruebas en verde. El alta de Bruno usa el UPC `919191919191` y la última petición lo borra.
+- El mismo build y las mismas pruebas de la API y del front quedan en `.github/workflows/verificar.yml` para cada push.

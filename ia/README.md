@@ -19,6 +19,7 @@ La IA escribió el esqueleto de la API, el front y esta documentación. Yo (el c
 - `GET /health` y el healthcheck del servicio `api` en compose.
 - Pruebas Jest de las reglas, `npm run test:e2e` contra PostgreSQL y `scripts/verify_api.py` contra la API real.
 - Colección Bruno en `bruno/` con el mismo recorrido, más `bruno/curls.sh`. Cada petición comprueba el código HTTP para que `bru run` falle si la API no responde lo esperado.
+- GitHub Actions en `.github/workflows/verificar.yml`: pruebas unitarias, integración contra PostgreSQL 16, build de la API y del front, y construcción de las dos imágenes.
 
 ## Qué modifiqué
 

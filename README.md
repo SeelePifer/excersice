@@ -114,6 +114,16 @@ python3 scripts/verify_api.py
 
 `npm test` cubre las reglas puras: campos obligatorios, subcategoría de la categoría, UPC repetido, mensajes de login y el permiso del manager. `npm run test:e2e` levanta Nest contra PostgreSQL y recorre salud, carga, login, roles, alta, edición y baja. El script de Python hace el mismo recorrido contra la API que ya está en el puerto 3000.
 
+## Integración continua
+
+En cada push y en cada pull request, GitHub Actions corre `.github/workflows/verificar.yml` con Node 22:
+
+- **API:** `npm test`, migraciones sobre PostgreSQL 16, `npm run test:e2e` y `npm run build`.
+- **Front:** `npm run build`.
+- **Imágenes:** `docker build` de `api/` y de `web/`.
+
+La base del job de integración es un Postgres vacío. El CSV se lee desde `data/productos.csv`.
+
 ## Colección Bruno
 
 La carpeta `bruno/` es la colección **Catálogo UPC**. Cubre salud, carga, login (admin, manager, usuario inexistente y contraseña incorrecta), categorías y el CRUD de productos, incluidos el 403 del manager y el 409 por UPC repetido.

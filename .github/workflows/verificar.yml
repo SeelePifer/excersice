@@ -1,0 +1,81 @@
+name: Verificar
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: productos_upc
+          POSTGRES_USER: prueba
+          POSTGRES_PASSWORD: prueba123
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prueba -d productos_upc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://prueba:prueba123@localhost:5432/productos_upc
+      CSV_PATH: ${{ github.workspace }}/data/productos.csv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Migraciones
+        run: npx prisma migrate deploy
+      - name: Pruebas de integración
+        run: npm run test:e2e
+      - name: Construcción
+        run: npm run build
+
+  web:
+    name: Front
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_JWT_SECRET: cambia-este-secreto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Construcción
+        run: npm run build
+
+  imagenes:
+    name: Imágenes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Imagen de la API
+        run: docker build -t catalogo-upc-api:ci ./api
+      - name: Imagen del front
+        run: docker build -t catalogo-upc-web:ci --build-arg NEXT_PUBLIC_API_URL=http://localhost:3000 --build-arg NEXT_PUBLIC_JWT_SECRET=cambia-este-secreto ./web
