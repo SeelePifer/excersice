@@ -1,0 +1,102 @@
+# Catálogo de productos UPC
+
+API NestJS y front Next.js para cargar, consultar y administrar el catálogo que hoy vive en `data/productos.csv`. PostgreSQL se levanta con el `docker-compose.yml` del paquete.
+
+## Requisitos
+
+- Node.js 22 LTS (también corre en Node 20)
+- Docker Compose, o Podman con los mismos puertos
+- Puertos libres: 5432, 3000 y 3001
+
+## Levantar el proyecto
+
+El archivo `.env` ya está en el repositorio. No hace falta copiar `.env.example` para probar.
+
+```bash
+docker compose up -d db
+cd api
+npm install
+npx prisma migrate deploy
+npm run build
+npm run load
+npm start
+```
+
+En otra terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+- Front: http://localhost:3001
+- API: http://localhost:3000
+- Salud: http://localhost:3000/health
+
+Para levantar API y front en contenedores, junto con la base:
+
+```bash
+docker compose up -d --build
+```
+
+El contenedor de la API aplica las migraciones, ejecuta la carga y publica `GET /health`, que el compose usa como healthcheck.
+
+Adminer, opcional:
+
+```bash
+docker compose --profile tools up -d
+```
+
+http://localhost:8080, servidor `db`, usuario `prueba`, contraseña `prueba123`, base `productos_upc`.
+
+## Carga inicial
+
+```bash
+cd api
+npm run build
+npm run load
+```
+
+También se puede repetir con `POST /load`. No pide token. La segunda ejecución no duplica filas: cada fila del CSV se reconcilia por `Id + UpcCode`. Un duplicado exacto del archivo queda en un solo producto. Los productos creados desde la pantalla no se borran.
+
+El resumen indica filas leídas, categorías, subcategorías, productos y anomalías del archivo.
+
+## Credenciales
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| admin@prueba.local | Admin123! | Consulta, alta, edición y baja |
+| manager@prueba.local | Manager123! | Solo consulta |
+
+Ejemplo de login:
+
+```bash
+curl -s -H "X-Jwt-Secret: cambia-este-secreto" \
+  "http://localhost:3000/auth/login?username=admin@prueba.local&password=Admin123%21"
+```
+
+El front envía `cambia-este-secreto` en `X-Jwt-Secret` (`NEXT_PUBLIC_JWT_SECRET`). El token queda en `localStorage` con la clave `accessToken`.
+
+En las consultas el token va en `Authorization: Bearer`. En crear, editar y eliminar va en el cuerpo, campo `token`. Eliminar es `GET /products/:id/delete`.
+
+## Pruebas
+
+```bash
+cd api && npm test
+python3 scripts/verify_api.py
+```
+
+`npm test` cubre campos obligatorios, subcategoría de la categoría, UPC repetido, mensajes de login y el permiso del manager. El script de Python ejercita la API levantada.
+
+## Supuestos y decisiones
+
+- El CSV es la fuente oficial y se cargan sus 120 filas. Hay un duplicado exacto, así que el catálogo queda en 119 productos.
+- `UpcCode` se guarda como texto. El archivo trae códigos de otra longitud, notación científica, una letra O, espacios y el texto `Pack 2`. Guardarlo como número perdería esas filas y los ceros a la izquierda.
+- El `Id` del archivo no es único: el 50 identifica dos productos distintos. La llave interna es propia. La carga usa `Id|UpcCode` para no duplicar al repetirse.
+- Una subcategoría se identifica junto con su categoría. En el archivo, el mismo código de subcategoría aparece en dos categorías.
+- Las fechas se guardan tal como vienen, en texto. Hay un 30 de febrero, una fecha `dd/mm/yyyy` y una celda corrida. La API las devuelve igual.
+- No hay nombres de categoría en el CSV. El nombre visible es el código.
+- La contraseña queda legible en `users.password` porque soporte debe poder consultarla. El token JWT no lleva `exp` y se firma con el secreto que manda el front en cada request. Esas reglas salen de la historia de autenticación. En un sistema real las contraseñas irían hasheadas, el secreto viviría solo en el servidor y el token caducaría.
+- Un error no controlado responde 500 con `message` y `detail` (el stack) para que soporte lo vea.
+- Volver a cargar restaura los campos de las filas que salieron del CSV. No borra lo que se creó en la pantalla.
