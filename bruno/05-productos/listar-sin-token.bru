@@ -1,0 +1,21 @@
+meta {
+  name: Listar sin token
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/products
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 401", function() {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

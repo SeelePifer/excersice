@@ -1,0 +1,21 @@
+meta {
+  name: Estado de la API y la base
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

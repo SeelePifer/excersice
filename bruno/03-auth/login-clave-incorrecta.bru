@@ -1,0 +1,26 @@
+meta {
+  name: Login contraseña incorrecta
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/login?username=admin%40prueba.local&password=incorrecta
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+settings {
+  encodeUrl: false
+}
+
+tests {
+  test("avisa que la contraseña es incorrecta", function() {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().message).to.equal("La contraseña es incorrecta");
+  });
+}

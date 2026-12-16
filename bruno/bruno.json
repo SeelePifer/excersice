@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Catálogo UPC",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

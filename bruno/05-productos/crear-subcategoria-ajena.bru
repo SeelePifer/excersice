@@ -1,0 +1,31 @@
+meta {
+  name: Crear con subcategoría de otra categoría
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "upcCode": "929292929292",
+    "categoryCode": "BEB",
+    "subCategoryCode": "PAN-MOL",
+    "upcDescription": "Clasificación cruzada",
+    "token": "{{token}}"
+  }
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 400", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

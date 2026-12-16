@@ -1,0 +1,26 @@
+meta {
+  name: Login usuario inexistente
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/auth/login?username=nadie%40prueba.local&password=Admin123%21
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+settings {
+  encodeUrl: false
+}
+
+tests {
+  test("avisa que el usuario no existe", function() {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().message).to.equal("El usuario no existe");
+  });
+}

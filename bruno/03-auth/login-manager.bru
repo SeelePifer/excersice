@@ -1,0 +1,33 @@
+meta {
+  name: Login manager
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/auth/login?username=manager%40prueba.local&password=Manager123%21
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+settings {
+  encodeUrl: false
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.accessToken) {
+    bru.setEnvVar("managerToken", body.accessToken);
+  }
+}
+
+tests {
+  test("el manager entra", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().accessToken).to.be.a("string");
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Actualizar producto
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/products/{{productId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "upcCode": "{{upcCode}}",
+    "categoryCode": "LAC",
+    "subCategoryCode": "LAC-LEC",
+    "upcDescription": "Producto editado desde Bruno",
+    "dateAdded": "2026-12-16T16:00:00Z",
+    "updatedDate": "2026-12-16T16:05:00Z",
+    "addedBy": "admin@prueba.local",
+    "modifiedBy": "admin@prueba.local",
+    "token": "{{token}}"
+  }
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

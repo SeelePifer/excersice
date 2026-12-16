@@ -1,0 +1,33 @@
+meta {
+  name: Login admin
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/auth/login?username=admin%40prueba.local&password=Admin123%21
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+settings {
+  encodeUrl: false
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.accessToken) {
+    bru.setEnvVar("token", body.accessToken);
+  }
+}
+
+tests {
+  test("el admin entra", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().accessToken).to.be.a("string");
+  });
+}

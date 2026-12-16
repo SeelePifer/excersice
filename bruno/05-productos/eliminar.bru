@@ -1,0 +1,27 @@
+meta {
+  name: Eliminar producto
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/products/{{productId}}/delete
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "token": "{{token}}"
+  }
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

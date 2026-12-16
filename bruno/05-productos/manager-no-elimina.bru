@@ -1,0 +1,27 @@
+meta {
+  name: Manager no puede eliminar
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/products/{{productId}}/delete
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "token": "{{managerToken}}"
+  }
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 403", function() {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

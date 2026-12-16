@@ -1,0 +1,21 @@
+meta {
+  name: Detalle inexistente
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/products/999999
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+tests {
+  test("responde 404", function() {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Carga inicial
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/load
+  body: none
+  auth: none
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 201", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Crear UPC duplicado
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "upcCode": "{{upcCode}}",
+    "categoryCode": "BEB",
+    "subCategoryCode": "BEB-ENE",
+    "upcDescription": "Duplicado",
+    "token": "{{token}}"
+  }
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 409", function() {
+    expect(res.getStatus()).to.equal(409);
+  });
+}

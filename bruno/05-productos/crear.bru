@@ -1,0 +1,42 @@
+meta {
+  name: Crear producto
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "upcCode": "{{upcCode}}",
+    "categoryCode": "BEB",
+    "subCategoryCode": "BEB-ENE",
+    "upcDescription": "Producto desde Bruno",
+    "dateAdded": "2026-12-16T16:00:00Z",
+    "updatedDate": "2026-12-16T16:00:00Z",
+    "addedBy": "admin@prueba.local",
+    "modifiedBy": "admin@prueba.local",
+    "token": "{{token}}"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) {
+    bru.setEnvVar("productId", String(body.id));
+  }
+}
+
+headers {
+  X-Jwt-Secret: {{jwtSecret}}
+}
+
+tests {
+  test("responde 201", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
