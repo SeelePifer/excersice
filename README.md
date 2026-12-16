@@ -124,6 +124,8 @@ En cada push y en cada pull request, GitHub Actions corre `.github/workflows/ver
 
 La base del job de integración es un Postgres vacío. El CSV se lee desde `data/productos.csv`.
 
+`.github/workflows/seguridad.yml` corre en cada push, en cada pull request y cada lunes. OWASP ZAP revisa la API y el front ya levantados. El verificador de código corre Semgrep con las reglas OWASP Top 10 y `npm audit` sobre los lockfiles. Si aparece un hallazgo de riesgo bajo o superior, el workflow abre o actualiza un issue con la etiqueta `seguridad`. Si el análisis siguiente queda limpio, cierra ese issue. El chequeo queda en rojo mientras existan hallazgos, incluidos los que la prueba pide a propósito (contraseña legible, secreto en el cliente, token sin expiración).
+
 ## Colección Bruno
 
 La carpeta `bruno/` es la colección **Catálogo UPC**. Cubre salud, carga, login (admin, manager, usuario inexistente y contraseña incorrecta), categorías y el CRUD de productos, incluidos el 403 del manager y el 409 por UPC repetido.

@@ -20,6 +20,7 @@ La IA escribió el esqueleto de la API, el front y esta documentación. Yo (el c
 - Pruebas Jest de las reglas, `npm run test:e2e` contra PostgreSQL y `scripts/verify_api.py` contra la API real.
 - Colección Bruno en `bruno/` con el mismo recorrido, más `bruno/curls.sh`. Cada petición comprueba el código HTTP para que `bru run` falle si la API no responde lo esperado.
 - GitHub Actions en `.github/workflows/verificar.yml`: pruebas unitarias, integración contra PostgreSQL 16, build de la API y del front, y construcción de las dos imágenes.
+- OWASP ZAP y un verificador de código (Semgrep OWASP Top 10 y `npm audit`) en `.github/workflows/seguridad.yml`. Si encuentran un hallazgo, abren un issue con la etiqueta `seguridad`.
 
 ## Qué modifiqué
 

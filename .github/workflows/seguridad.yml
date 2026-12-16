@@ -1,0 +1,148 @@
+name: Seguridad
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 13 * * 1"
+
+concurrency:
+  group: seguridad-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  owasp:
+    name: OWASP ZAP
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: productos_upc
+          POSTGRES_USER: prueba
+          POSTGRES_PASSWORD: prueba123
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prueba -d productos_upc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://prueba:prueba123@localhost:5432/productos_upc
+      CSV_PATH: ${{ github.workspace }}/data/productos.csv
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+      - name: Arrancar la API
+        working-directory: api
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run build
+          node dist/load-cli.js
+          node dist/main.js > /tmp/api.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/health && exit 0
+            sleep 2
+          done
+          cat /tmp/api.log
+          exit 1
+      - name: Arrancar el front
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+          NEXT_PUBLIC_JWT_SECRET: cambia-este-secreto
+        run: |
+          npm ci
+          npm run build
+          npm run start > /tmp/web.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:3001/login && exit 0
+            sleep 2
+          done
+          cat /tmp/web.log
+          exit 1
+      - name: Analizar la API
+        run: |
+          set +e
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3000 -J zap-api.json -m 2
+          code=$?
+          set -e
+          python3 -c 'import json,sys; json.load(open("zap-api.json"))'
+          if [ "$code" -gt 2 ]; then
+            exit "$code"
+          fi
+      - name: Analizar el front
+        run: |
+          set +e
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3001 -J zap-web.json -m 2
+          code=$?
+          set -e
+          python3 -c 'import json,sys; json.load(open("zap-web.json"))'
+          if [ "$code" -gt 2 ]; then
+            exit "$code"
+          fi
+      - name: Abrir issue si hay hallazgos
+        run: |
+          python3 scripts/reportar_hallazgos.py \
+            --input zap-api.json \
+            --input zap-web.json \
+            --output owasp-issue.md \
+            --title "[OWASP ZAP] Hallazgos de la aplicación" \
+            --commit "${{ github.sha }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --sync-issue
+
+  codigo:
+    name: Verificador de código
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit
+        run: |
+          npm audit --json --package-lock-only --prefix api > api-audit.json || true
+          npm audit --json --package-lock-only --prefix web > web-audit.json || true
+          test -s api-audit.json
+          test -s web-audit.json
+      - name: Semgrep OWASP
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src" semgrep/semgrep \
+            semgrep scan --config p/owasp-top-ten --metrics=off --json --output /src/semgrep.json /src
+          code=$?
+          set -e
+          test -s semgrep.json
+          if [ "$code" -gt 1 ]; then
+            exit "$code"
+          fi
+      - name: Abrir issue si hay hallazgos
+        run: |
+          python3 scripts/reportar_hallazgos.py \
+            --input semgrep.json \
+            --input api-audit.json \
+            --input web-audit.json \
+            --output codigo-issue.md \
+            --title "[código] Hallazgos del verificador" \
+            --commit "${{ github.sha }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --sync-issue
