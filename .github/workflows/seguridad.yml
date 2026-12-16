@@ -80,29 +80,41 @@ jobs:
           reports="${RUNNER_TEMP}/zap-api"
           mkdir -p "$reports"
           chmod 777 "$reports"
+          set +e
           docker run --rm --network host \
             -v "$reports:/zap/wrk:rw" \
             -v "$PWD/zap:/zap/plans:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -autorun /zap/plans/api.yaml
+          code=$?
+          set -e
           report=$(find "$reports" -name 'zap-api*.json' | head -n 1)
           test -n "$report"
           cp "$report" zap-api.json
           python3 -c 'import json; json.load(open("zap-api.json"))'
+          if [ "$code" -gt 2 ]; then
+            exit "$code"
+          fi
       - name: Analizar el front
         run: |
           reports="${RUNNER_TEMP}/zap-web"
           mkdir -p "$reports"
           chmod 777 "$reports"
+          set +e
           docker run --rm --network host \
             -v "$reports:/zap/wrk:rw" \
             -v "$PWD/zap:/zap/plans:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -autorun /zap/plans/web.yaml
+          code=$?
+          set -e
           report=$(find "$reports" -name 'zap-web*.json' | head -n 1)
           test -n "$report"
           cp "$report" zap-web.json
           python3 -c 'import json; json.load(open("zap-web.json"))'
+          if [ "$code" -gt 2 ]; then
+            exit "$code"
+          fi
       - name: Abrir issue si hay hallazgos
         id: owasp
         run: |

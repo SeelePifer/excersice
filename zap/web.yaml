@@ -26,6 +26,3 @@ jobs:
       reportDir: /zap/wrk
       reportFile: zap-web
       reportTitle: Front
-  - type: outputSummary
-    parameters:
-      format: Long

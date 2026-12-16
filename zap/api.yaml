@@ -32,6 +32,3 @@ jobs:
       reportDir: /zap/wrk
       reportFile: zap-api
       reportTitle: API
-  - type: outputSummary
-    parameters:
-      format: Long
