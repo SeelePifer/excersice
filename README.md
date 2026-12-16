@@ -80,14 +80,39 @@ El front envía `cambia-este-secreto` en `X-Jwt-Secret` (`NEXT_PUBLIC_JWT_SECRET
 
 En las consultas el token va en `Authorization: Bearer`. En crear, editar y eliminar va en el cuerpo, campo `token`. Eliminar es `GET /products/:id/delete`.
 
+## Arquitectura
+
+El pedido entra por el navegador y termina en una fila de PostgreSQL. Cada paso tiene un solo trabajo.
+
+1. El navegador abre Next.js en el puerto 3001. La pantalla de login guarda el JWT en `localStorage`. El resto de pantallas lo leen de ahí.
+2. El front manda `X-Jwt-Secret` en cada petición. En las consultas agrega `Authorization: Bearer`. En crear, editar y eliminar manda el mismo token en el campo `token` del cuerpo.
+3. NestJS escucha en el puerto 3000. Un filtro convierte los errores en JSON. CORS acepta cualquier origen.
+4. El guard deja pasar `/health`, `POST /load` y `GET /auth/login`. En el resto exige el secreto del header y un JWT firmado con ese secreto. Si la ruta modifica datos y el rol no es `admin`, responde 403.
+5. Login compara la contraseña en texto con `users` y firma `{ sub, role }` con HS256, sin `exp`.
+6. Productos y categorías no deciden permisos. Validan campos, que la subcategoría pertenezca a la categoría y que el UPC no choque con otro producto. Prisma traduce eso a SQL.
+7. PostgreSQL guarda cuatro tablas: `users`, `categories`, `subcategories` y `products`. La subcategoría se identifica por categoría más código. El producto apunta a ese par. `source_key` (`Id|UpcCode`) hace que repetir la carga no duplique filas.
+8. `POST /load` lee `data/productos.csv`, crea categorías y subcategorías, reconcilia productos y deja listos los dos usuarios. El contenedor de la API hace lo mismo al arrancar, después de aplicar las migraciones.
+9. Compose levanta la base, espera a que esté sana, arranca la API y solo entonces el front. `GET /health` es el healthcheck de la API.
+
+```text
+Navegador
+  -> Next.js :3001
+    -> NestJS :3000
+      -> AuthGuard
+      -> Products / Categories / Load
+      -> Prisma
+        -> PostgreSQL :5432
+```
+
 ## Pruebas
 
 ```bash
 cd api && npm test
+cd api && npm run test:e2e
 python3 scripts/verify_api.py
 ```
 
-`npm test` cubre campos obligatorios, subcategoría de la categoría, UPC repetido, mensajes de login y el permiso del manager. El script de Python ejercita la API levantada.
+`npm test` cubre las reglas puras: campos obligatorios, subcategoría de la categoría, UPC repetido, mensajes de login y el permiso del manager. `npm run test:e2e` levanta Nest contra PostgreSQL y recorre salud, carga, login, roles, alta, edición y baja. El script de Python hace el mismo recorrido contra la API que ya está en el puerto 3000.
 
 ## Supuestos y decisiones
 
