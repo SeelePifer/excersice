@@ -114,6 +114,21 @@ python3 scripts/verify_api.py
 
 `npm test` cubre las reglas puras: campos obligatorios, subcategoría de la categoría, UPC repetido, mensajes de login y el permiso del manager. `npm run test:e2e` levanta Nest contra PostgreSQL y recorre salud, carga, login, roles, alta, edición y baja. El script de Python hace el mismo recorrido contra la API que ya está en el puerto 3000.
 
+## Colección Bruno
+
+La carpeta `bruno/` es la colección **Catálogo UPC**. Cubre salud, carga, login (admin, manager, usuario inexistente y contraseña incorrecta), categorías y el CRUD de productos, incluidos el 403 del manager y el 409 por UPC repetido.
+
+En la app de Bruno: Open Collection → `bruno/`, entorno **Local**. El login deja `token` y `managerToken` para el resto de peticiones.
+
+Por línea de comandos, con la API ya en el puerto 3000:
+
+```bash
+cd bruno
+npx @usebruno/cli@2.15.1 run --env Local
+```
+
+`bruno/curls.sh` hace el mismo recorrido con curl. El correo va en la URL codificado una sola vez (`admin%40prueba.local`). Bruno no debe volver a codificar esa URL: cada login tiene `encodeUrl: false` y el header `X-Jwt-Secret` en la propia petición.
+
 ## Supuestos y decisiones
 
 - El CSV es la fuente oficial y se cargan sus 120 filas. Hay un duplicado exacto, así que el catálogo queda en 119 productos.

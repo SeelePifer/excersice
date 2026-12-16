@@ -1,6 +1,6 @@
 # Uso de IA
 
-Herramienta: Cursor, con el modelo Grok 4.7, en modo agente. También seguí las skills de pstack (poteto-mode y figure-it-out) para partir el trabajo en unidades verificables y no dar por buena una decisión sin correrla.
+Herramienta: Cursor, con el modelo Grok 4.7, en modo agente. También seguí las skills de pstack (poteto-mode y figure-it-out) para partir el trabajo en unidades verificables y no dar por buena una decisión sin correrla. La colección se comprobó con Bruno CLI `@usebruno/cli` 2.15.1.
 
 La IA escribió el esqueleto de la API, el front y esta documentación. Yo (el criterio que queda en el repo) acepté el flujo que pide la prueba y rechacé las partes del enunciado técnico que borraban datos del CSV.
 
@@ -17,7 +17,8 @@ La IA escribió el esqueleto de la API, el front y esta documentación. Yo (el c
 - El front revisa el listado completo antes de enviar un UPC repetido, y además la API responde 409.
 - Al cambiar la categoría se vuelven a pedir sus subcategorías y se limpia la selección.
 - `GET /health` y el healthcheck del servicio `api` en compose.
-- Pruebas Jest de las reglas, más `scripts/verify_api.py` contra la API real.
+- Pruebas Jest de las reglas, `npm run test:e2e` contra PostgreSQL y `scripts/verify_api.py` contra la API real.
+- Colección Bruno en `bruno/` con el mismo recorrido, más `bruno/curls.sh`. Cada petición comprueba el código HTTP para que `bru run` falle si la API no responde lo esperado.
 
 ## Qué modifiqué
 
@@ -27,6 +28,7 @@ La IA escribió el esqueleto de la API, el front y esta documentación. Yo (el c
 - Las fechas quedan en texto. Un `timestamp` no puede guardar `2026-02-30` ni `15/03/2026 10:00`.
 - La carga devuelve un resumen con anomalías, pero no descarta esas filas.
 - Si editas un producto cuyo UPC ya está repetido en el archivo y no cambias el código, la edición sigue. El 409 aparece cuando el código pasa a chocar con otro.
+- El login de Bruno no usa `params:query`. La CLI no pegaba esa consulta a la URL y el servidor respondía «El usuario no existe» aunque el usuario sí estaba cargado. La URL del `.bru` lleva el correo y la clave ya codificados (`%40`, `%21`) y `encodeUrl: false`, para que no se codifiquen otra vez. El header `X-Jwt-Secret` va en cada petición: el de `collection.bru` no llegaba al runner. Los scripts leen el cuerpo con `res.getBody()`.
 
 ## Qué descarté
 
@@ -34,9 +36,12 @@ La IA escribió el esqueleto de la API, el front y esta documentación. Yo (el c
 - Borrar en cada carga los productos creados en pantalla. La idempotencia restaura las filas del archivo y deja intacto lo que no vino del CSV.
 - Un único commit con todo el código.
 - CRUD de categorías y de usuarios en el front. Están fuera de alcance.
+- Cambiar la API para decodificar `%40` dos veces. El fallo estaba en cómo Bruno armaba la URL, no en el login.
+- Dejar en el repositorio los JWT que el runner escribió en `environments/Local.bru`. Esos campos quedan vacíos; el login los llena al correr la colección.
 
 ## Dónde está el rastro
 
 - `ia/prompts/encargo.md`: el pedido con el que se trabajó.
 - `ia/planes/arquitectura.md`: el modelo y el orden de construcción.
 - `scripts/verify_api.py`: la comprobación que se corrió contra la API, no solo la compilación.
+- `bruno/`: la colección que se ejecutó con `@usebruno/cli` 2.15.1. Las 21 peticiones respondieron el código esperado.
